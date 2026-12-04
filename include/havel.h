@@ -1,0 +1,47 @@
+#ifndef HAVEL_H
+#define HAVEL_H
+
+#define _GNU_SOURCE
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sched.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
+#include <sys/syscall.h>
+#include <sys/wait.h>
+#include <sys/mount.h>
+#include <limits.h>
+
+
+#define STACK_SIZE (1024 * 1024)
+#define HAVEL_ROOT_DIR "/var/lib/havel"
+#define HAVEL_IMAGE_DIR "/var/lib/havel/images"
+#define HAVEL_CONTAINERS_DIR "/var/lib/havel/containers"
+
+
+
+typedef struct {
+    char id[64];
+    char image[64];
+    pid_t host_pid;
+    size_t ram_limit_mb;
+    int max_pids;
+    int detach;
+    char **argv;
+}container;
+
+//functions:
+
+int setup_filesystem(container *c)
+
+
+
+
+
+
+#endif
