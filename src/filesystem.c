@@ -1,4 +1,5 @@
 #include "havel.h"
+#define MOUNT_DATA_MAX 4096
 
 typedef struct {
     char container_dir[PATH_MAX];
@@ -8,6 +9,8 @@ typedef struct {
     char merged_dir[PATH_MAX];
     char old_root_dir[PATH_MAX];
 } fs_paths;
+
+//host side
 
 static int check_len(int written, size_t size)
 {
@@ -76,5 +79,56 @@ int fs_prepare_host(const char *id, const char *image)
         mkdir(p.merged_dir, 0700) == -1) {
         return -1;
     }
+    return 0;
+}
+
+
+//child process side
+
+static int private_mounts(void)
+{
+    return mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL);
+}
+
+static int mount_overlayfs(const fs_paths *p)
+{
+    char opts[MOUNT_DATA_MAX];
+
+    if (check_len(snprintf(opts, sizeof(opts),
+                           "lowerdir=%s,upperdir=%s,workdir=%s",
+                           p->lower_dir, p->upper_dir, p->work_dir),
+                  sizeof(opts)) == -1)
+        return -1;
+
+    return mount("overlay", p->merged_dir, "overlay", 0, opts);
+}
+
+static int isolate_container(const fs_paths *p)
+{
+    if (mkdir(p->old_root_dir, 0700) == -1 ||
+        syscall(SYS_pivot_root, p->merged_dir, p->old_root_dir) == -1 ||
+        chdir("/") == -1 ||
+        umount2("/old_root", MNT_DETACH) == -1 ||
+        rmdir("/old_root") == -1)
+        return -1;
+    return 0;
+}
+
+static int mount_procfs(void)
+{
+    return mount("proc", "/proc", "proc",
+                 MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL);
+}
+
+int fs_enter_container(const char *id, const char *image)
+{
+    fs_paths p;
+
+    if (build_paths(id, image, &p) == -1 ||
+        private_mounts() == -1 ||
+        mount_overlayfs(&p) == -1 ||
+        isolate_container(&p) == -1 ||
+        mount_procfs() == -1)
+        return -1;
     return 0;
 }

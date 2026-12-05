@@ -36,6 +36,7 @@ typedef struct {
 //functions:
 
 int fs_prepare_host(const char *id, const char *image);
+int fs_enter_container(const char *id, const char *image)
 
 
 
