@@ -18,6 +18,9 @@
 #include <limits.h>
 #include <signal.h>
 #include <sys/mman.h>
+#include <ctype.h>
+
+#define HAVEL_NAME_MAX 64
 
 
 #define HAVEL_ROOT_DIR "/var/lib/havel"
@@ -27,8 +30,8 @@
 
 
 typedef struct {
-    char id[64];
-    char image[64];
+    char id[HAVEL_NAME_MAX];
+    char image[HAVEL_NAME_MAX];
     pid_t host_pid;
     size_t ram_limit_mb;
     int max_pids;
