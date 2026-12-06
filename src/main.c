@@ -1,5 +1,6 @@
 #include "havel.h"
 
+//for getopt_long(), optind is a global variable and should have the first non option index
 #include <getopt.h>
 
 #define MEM_MAX_MB   1048576      
@@ -51,8 +52,8 @@ static int cmd_run(int argc, char **argv)
     };
     container c = {0};
     int opt, code;
+    optind = 2;
 
-    optind = 2;                                   
     while ((opt = getopt_long(argc, argv, "+d", long_opts, NULL)) != -1) {
         switch (opt) {
         case 'm':
@@ -75,6 +76,7 @@ static int cmd_run(int argc, char **argv)
             return 2;
         }
     }
+
 
     if (optind + 2 >= argc) {
         usage(argv[0]);
@@ -99,6 +101,7 @@ static int cmd_run(int argc, char **argv)
     }
     return code;
 }
+
 
 int main(int argc, char **argv)
 {
