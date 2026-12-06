@@ -74,7 +74,7 @@ int fs_prepare_host(const char *id, const char *image)
         check_dir(p.lower_dir) == -1 ||
         ensure_dir(HAVEL_CONTAINERS_DIR) == -1 ||
         mkdir(p.container_dir, 0700) == -1 ||
-        mkdir(p.upper_dir, 0700) == -1 ||
+        mkdir(p.upper_dir, 0755) == -1 ||
         mkdir(p.work_dir, 0700) == -1 ||
         mkdir(p.merged_dir, 0755) == -1) {
         return -1;

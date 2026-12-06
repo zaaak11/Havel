@@ -65,7 +65,7 @@ int container_run(const container *c, int *exit_code)
     pid = clone(child_main, (char *)stack + STACK_SIZE,
                 CLONE_NEWPID | CLONE_NEWNS | CLONE_NEWUTS | SIGCHLD, &args);
     saved = errno;
-    munmap(stack, CHILD_STACK_SIZE);
+    munmap(stack,STACK_SIZE);
     if (pid == -1) {
         errno = saved;
         return -1;
