@@ -2,6 +2,8 @@
 
 
 #define STACK_SIZE (1024 * 1024)
+#define STOP_POLLS 30
+#define STOP_POLL_US 100000
 
 struct child_args {
     const char *id;
@@ -105,20 +107,37 @@ int container_run(const container *c, int *exit_code)
         goto out;
     }
 
-    if (cgroup_add_pid(c->id, pid) == -1 || write(fds[1], "1", 1) != 1) {
+    if (cgroup_add_pid(c->id, pid) == -1 ||
+        state_save(c, pid) == -1 ||
+        write(fds[1], "1", 1) != 1) {
         saved = errno;
-        close(fds[1]);                  /* EOF makes the child _exit(1) */
-        waitpid(pid, NULL, 0);          /* reap it, no zombie */
+        close(fds[1]);                 
+        waitpid(pid, NULL, 0);          
         errno = saved;
         goto out;
     }
     close(fds[1]);
 
     ret = wait_child(pid, exit_code);
+    if (ret == 0)
+        state_finish(c->id, *exit_code);
 
 out:
     saved = errno;
     cgroup_destroy(c->id);
     errno = saved;
     return ret;
+}
+
+int container_stop(pid_t pid)
+{
+    if (kill(pid, SIGTERM) == -1)
+        return errno == ESRCH ? 0 : -1;
+
+    for (int i = 0; i < STOP_POLLS; i++) {
+        if (kill(pid, 0) == -1 && errno == ESRCH)
+            return 0;
+        usleep(STOP_POLL_US);
+    }
+    return (kill(pid, SIGKILL) == -1 && errno != ESRCH) ? -1 : 0;
 }
