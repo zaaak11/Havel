@@ -40,6 +40,15 @@ typedef struct {
 }container;
 
 //functions:
+//shared: 
+static inline int check_len(int written, size_t size)
+{
+    if (written < 0 || (size_t)written >= size) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    return 0;
+}
 
 //filesystem 
 int fs_prepare_host(const char *id, const char *image);

@@ -12,14 +12,7 @@ typedef struct {
 
 //host side
 
-static int check_len(int written, size_t size)
-{
-    if (written < 0 || (size_t)written >= size) {
-        errno = ENAMETOOLONG;
-        return -1;
-    }
-    return 0;
-}
+
 
 static int build_paths(const char *id, const char *image, fs_paths *p)
 {
