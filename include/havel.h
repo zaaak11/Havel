@@ -16,9 +16,10 @@
 #include <sys/wait.h>
 #include <sys/mount.h>
 #include <limits.h>
+#include <signal.h>
+#include <sys/mman.h>
 
 
-#define STACK_SIZE (1024 * 1024)
 #define HAVEL_ROOT_DIR "/var/lib/havel"
 #define HAVEL_IMAGE_DIR "/var/lib/havel/images"
 #define HAVEL_CONTAINERS_DIR "/var/lib/havel/containers"
@@ -41,7 +42,9 @@ typedef struct {
 int fs_prepare_host(const char *id, const char *image);
 int fs_enter_container(const char *id, const char *image);
 
-
+//container
+//int *exit_code is for the exit code that have been produced from inside the container
+int container_run(const container *c, int *exit_code);
 
 
 
