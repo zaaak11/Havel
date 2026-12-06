@@ -33,7 +33,7 @@ typedef struct {
     char id[HAVEL_NAME_MAX];
     char image[HAVEL_NAME_MAX];
     pid_t host_pid;
-    size_t ram_limit_mb;
+    int ram_limit_mb;
     int max_pids;
     int detach;
     char **argv;

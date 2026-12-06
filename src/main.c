@@ -35,10 +35,14 @@ static int parse_int(const char *s, int min, int max, int *out)
     long v;
 
     errno = 0;
+    
     v = strtol(s, &end, 10);
+    
     if (end == s || *end != '\0' || errno != 0 || v < min || v > max)
         return -1;
+
     *out = (int)v;
+
     return 0;
 }
 
