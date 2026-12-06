@@ -7,13 +7,32 @@ struct child_args {
     const char *id;
     const char *image;
     char *const *argv;
+    int sync_r;
+    int sync_w;
 };
+
+static int wait_parent(int fd)
+{
+    char b;
+    ssize_t n;
+
+    do
+        n = read(fd, &b, 1);
+    while (n == -1 && errno == EINTR);
+
+    return n == 1 ? 0 : -1;
+}
 
 static int child_main(void *arg)
 {
     const struct child_args *a = arg;
+    close(a->sync_w);
+
+    if (wait_parent(a->sync_r) == -1)
+        _exit(1);
 
     //close all file descriptors from 3 and up, keeping stdin stdout and stderr
+    
     if (close_range(3, ~0U, 0) == -1) {
         fprintf(stderr, "havel: close file descriptors: %s\n", strerror(errno));
         _exit(1);
@@ -49,27 +68,57 @@ static int wait_child(pid_t pid, int *exit_code)
 
 int container_run(const container *c, int *exit_code)
 {
-    struct child_args args = { c->id, c->image, c->argv };
+    struct child_args args = { c->id, c->image, c->argv, -1, -1 };
+    int fds[2];
     void *stack;
     pid_t pid;
+    int ret = -1;
     int saved;
 
-    if (fs_prepare_host(c->id, c->image) == -1)
+    if (fs_prepare_host(c->id, c->image) == -1 ||
+        cgroup_setup() == -1 ||
+        cgroup_create(c->id, c->ram_limit_mb, c->max_pids) == -1)
         return -1;
 
     stack = mmap(NULL, STACK_SIZE, PROT_READ | PROT_WRITE,
                  MAP_PRIVATE | MAP_ANONYMOUS | MAP_STACK, -1, 0);
     if (stack == MAP_FAILED)
-        return -1;
+        goto out;
+
+    if (pipe2(fds, O_CLOEXEC) == -1) {
+        munmap(stack, STACK_SIZE);
+        goto out;
+    }
+
+    args.sync_r = fds[0];
+    args.sync_w = fds[1];
+    
 
     pid = clone(child_main, (char *)stack + STACK_SIZE,
                 CLONE_NEWPID | CLONE_NEWNS | CLONE_NEWUTS | SIGCHLD, &args);
     saved = errno;
     munmap(stack,STACK_SIZE);
+    close(fds[0]);
     if (pid == -1) {
+        close(fds[1]);
         errno = saved;
-        return -1;
+        goto out;
     }
 
-    return wait_child(pid, exit_code);
+    if (cgroup_add_pid(c->id, pid) == -1 || write(fds[1], "1", 1) != 1) {
+        saved = errno;
+        close(fds[1]);                  /* EOF makes the child _exit(1) */
+        waitpid(pid, NULL, 0);          /* reap it, no zombie */
+        errno = saved;
+        goto out;
+    }
+    close(fds[1]);
+
+    ret = wait_child(pid, exit_code);
+
+out:
+    saved = errno;
+    cgroup_destroy(c->id);
+    errno = saved;
+    return ret;
 }
