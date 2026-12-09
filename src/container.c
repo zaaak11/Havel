@@ -13,17 +13,6 @@ struct child_args {
     int sync_w;
 };
 
-static int wait_parent(int fd)
-{
-    char b;
-    ssize_t n;
-
-    do
-        n = read(fd, &b, 1);
-    while (n == -1 && errno == EINTR);
-
-    return n == 1 ? 0 : -1;
-}
 
 static int child_main(void *arg)
 {
@@ -68,6 +57,18 @@ static int wait_child(pid_t pid, int *exit_code)
     return 0;
 }
 
+static int wait_parent(int fd)
+{
+    char b;
+    ssize_t n;
+
+    do
+        n = read(fd, &b, 1);
+    while (n == -1 && errno == EINTR);
+
+    return n == 1 ? 0 : -1;
+}
+
 int container_run(const container *c, int *exit_code)
 {
     struct child_args args = { c->id, c->image, c->argv, -1, -1 };
@@ -82,15 +83,16 @@ int container_run(const container *c, int *exit_code)
         cgroup_create(c->id, c->ram_limit_mb, c->max_pids) == -1)
         return -1;
 
-    stack = mmap(NULL, STACK_SIZE, PROT_READ | PROT_WRITE,
-                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_STACK, -1, 0);
-    if (stack == MAP_FAILED)
-        goto out;
+
 
     if (pipe2(fds, O_CLOEXEC) == -1) {
         munmap(stack, STACK_SIZE);
         goto out;
     }
+
+    stack = mmap(NULL, STACK_SIZE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_STACK, -1, 0);
+    if (stack == MAP_FAILED)
+        goto out;
 
     args.sync_r = fds[0];
     args.sync_w = fds[1];

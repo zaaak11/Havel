@@ -5,11 +5,13 @@ A lightweight Linux container runtime written in C, built around namespaces, cgr
 
 Toutes les commandes nécessitent les droits root sudo
 
-havel run [--mem MB] [--pids N] <id> <image> <commande> [args...]
+havel run [--mem MB] [--pids N] [id] [image (only alpine for now)] [args...]
+exemple : "sudo ./havel run --mem 50 --pids 20 container1 alpine bin/sleep 1000 &"
+
 havel ps
-havel stop <id>
-havel rm <id>
-havel inspect <id>
+havel stop [id]
+havel rm [id]
+havel inspect [id]
 
 #les options :
 
