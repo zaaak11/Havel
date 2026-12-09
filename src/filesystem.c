@@ -127,11 +127,10 @@ int fs_enter_container(const char *id, const char *image)
 }
 
 
-static int remove_entry(const char *path, const struct stat *sb,
-                        int type, struct FTW *ftw)
+static int remove_entry(const char *path, const struct stat *sb, int type, struct FTW *ftw)
 {
     (void)sb; (void)type; (void)ftw;
-    return remove(path);                /* unlink for files, rmdir for dirs */
+    return remove(path);                
 }
 
 int fs_remove(const char *id)
